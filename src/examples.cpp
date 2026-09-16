@@ -49,6 +49,18 @@
 #include <partons/utils/type/PhysicalUnit.h>
 #include <partons/modules/collinear_distribution/CollinearDistributionLHAPDF.h>
 #include <partons/services/CollinearDistributionService.h>
+#include <partons/beans/ioffe_time/IoffeTimeDistributionResult.h>
+#include <partons/beans/ioffe_time/IoffeTimeKinematic.h>
+#include <partons/modules/ioffe_time/IoffeTimeDistributionLightCone.h>
+#include <partons/modules/ioffe_time/IoffeTimeDistributionPseudoNLO.h>
+#include <partons/services/IoffeTimeDistributionService.h>
+#include <partons/utils/type/PhysicalUnit.h>
+#include <ElementaryUtils/file_utils/FileUtils.h>
+#include <ElementaryUtils/string_utils/StringUtils.h>
+#include <partons/modules/running_alpha_strong/RunningAlphaStrongStandard.h>
+#include <complex>
+#include <cmath>
+#include <cstdlib>
 
 void computeSingleKinematicsForCollinearDistribution() {
 
@@ -156,6 +168,251 @@ void computeManyKinematicsForGPD() {
 
     // Remove pointer references
     // Module pointers are managed by PARTONS
+    PARTONS::Partons::getInstance()->getModuleObjectFactory()->updateModulePointerReference(
+            pGPDModel, 0);
+    pGPDModel = 0;
+}
+
+void computeSingleKinematicsForIoffeTimeDistribution() {
+
+    // Retrieve Ioffe-time distribution service
+    PARTONS::IoffeTimeDistributionService* pIoffeTimeDistributionService =
+            PARTONS::Partons::getInstance()->getServiceObjectRegistry()->getIoffeTimeDistributionService();
+
+    // Create GPD module with the BaseModuleFactory
+    PARTONS::GPDModule* pGPDModel =
+            PARTONS::Partons::getInstance()->getModuleObjectFactory()->newGPDModule(
+                    PARTONS::GPDGK16::classId);
+
+    // Create Ioffe-time distribution module with the BaseModuleFactory
+    // Here we use the light-cone ITD, i.e. the plain Fourier transform of the GPD
+    PARTONS::IoffeTimeDistributionModule* pIoffeTimeDistributionModule =
+            PARTONS::Partons::getInstance()->getModuleObjectFactory()->newIoffeTimeDistributionModule(
+                    PARTONS::IoffeTimeDistributionLightCone::classId);
+
+    // Set GPD module to be used
+    pIoffeTimeDistributionModule->setGPDModule(pGPDModel);
+
+    // Create a IoffeTimeKinematic(nu, z2, xi, t, MuF2, MuR2) to compute
+    // z2 is irrelevant for the light-cone distribution, xi = 0 and t = 0 is the forward (PDF) limit
+    PARTONS::IoffeTimeKinematic ioffeTimeKinematic(3., 0., 0., 0., 4., 4.);
+
+    // Create GPD type list (optional, all available types are computed if omitted)
+    PARTONS::List<PARTONS::GPDType> gpdTypeList;
+    gpdTypeList.add(PARTONS::GPDType::H);
+    gpdTypeList.add(PARTONS::GPDType::Ht);
+
+    // Run computation
+    PARTONS::IoffeTimeDistributionResult ioffeTimeDistributionResult =
+            pIoffeTimeDistributionService->computeSingleKinematic(
+                    ioffeTimeKinematic, pIoffeTimeDistributionModule,
+                    gpdTypeList);
+
+    // Print results
+    PARTONS::Partons::getInstance()->getLoggerManager()->info("main", __func__,
+            ioffeTimeDistributionResult.toString());
+
+    // Access the isovector combination u - d, the one usually computed on the lattice
+    std::complex<double> isovector = ioffeTimeDistributionResult.getIsovector(
+            PARTONS::GPDType::H);
+
+    PARTONS::Partons::getInstance()->getLoggerManager()->info("main", __func__,
+            ElemUtils::Formatter() << "Isovector ITD of H at nu = 3: Re = "
+                    << isovector.real() << " Im = " << isovector.imag());
+
+    // Remove pointer references
+    // Module pointers are managed by PARTONS
+    PARTONS::Partons::getInstance()->getModuleObjectFactory()->updateModulePointerReference(
+            pIoffeTimeDistributionModule, 0);
+    pIoffeTimeDistributionModule = 0;
+
+    PARTONS::Partons::getInstance()->getModuleObjectFactory()->updateModulePointerReference(
+            pGPDModel, 0);
+    pGPDModel = 0;
+}
+
+void computeManyKinematicsForIoffeTimeDistribution() {
+
+    // Retrieve Ioffe-time distribution service
+    PARTONS::IoffeTimeDistributionService* pIoffeTimeDistributionService =
+            PARTONS::Partons::getInstance()->getServiceObjectRegistry()->getIoffeTimeDistributionService();
+
+    // Create GPD module with the BaseModuleFactory
+    PARTONS::GPDModule* pGPDModel =
+            PARTONS::Partons::getInstance()->getModuleObjectFactory()->newGPDModule(
+                    PARTONS::GPDGK16::classId);
+
+    // Create Ioffe-time distribution module with the BaseModuleFactory
+    // Here we use the reduced pseudo-ITD with one-loop matching, the quantity measured on the lattice
+    PARTONS::IoffeTimeDistributionPseudoNLO* pIoffeTimeDistributionModule =
+            static_cast<PARTONS::IoffeTimeDistributionPseudoNLO*>(PARTONS::Partons::getInstance()->getModuleObjectFactory()->newIoffeTimeDistributionModule(
+                    PARTONS::IoffeTimeDistributionPseudoNLO::classId));
+
+    // Set GPD module to be used
+    pIoffeTimeDistributionModule->setGPDModule(pGPDModel);
+
+    // Set the strong coupling used in the matching (a RunningAlphaStrongModule can be used instead, see the XML example)
+    pIoffeTimeDistributionModule->setAlphaS(0.303);
+
+    // Load list of kinematics from file
+    PARTONS::List<PARTONS::IoffeTimeKinematic> ioffeTimeKinematicList =
+            PARTONS::KinematicUtils().getIoffeTimeKinematicFromFile(
+                    "/home/partons/git/partons-example/data/examples/ioffe_time/kinematics_ioffe_time_with_units.csv");
+
+    // Create GPD type list
+    PARTONS::List<PARTONS::GPDType> gpdTypeList;
+    gpdTypeList.add(PARTONS::GPDType::H);
+
+    // Run computation
+    PARTONS::List<PARTONS::IoffeTimeDistributionResult> ioffeTimeDistributionResultList =
+            pIoffeTimeDistributionService->computeManyKinematic(
+                    ioffeTimeKinematicList, pIoffeTimeDistributionModule,
+                    gpdTypeList);
+
+    // Print results
+    PARTONS::Partons::getInstance()->getLoggerManager()->info("main", __func__,
+            ioffeTimeDistributionResultList.toString());
+
+    // Remove pointer references
+    // Module pointers are managed by PARTONS
+    PARTONS::Partons::getInstance()->getModuleObjectFactory()->updateModulePointerReference(
+            pIoffeTimeDistributionModule, 0);
+    pIoffeTimeDistributionModule = 0;
+
+    PARTONS::Partons::getInstance()->getModuleObjectFactory()->updateModulePointerReference(
+            pGPDModel, 0);
+    pGPDModel = 0;
+}
+
+void compareIoffeTimeDistributionWithLatticeData() {
+
+    // Path to the data file: nu | z2 [fm2] | Re M | Re error | Im M | Im error
+    // The file distributed with this example contains toy values only, replace it by a real lattice data set
+    std::string dataFilePath =
+            "/home/partons/git/partons-example/data/examples/ioffe_time/lattice_reduced_pseudo_itd_toy.csv";
+
+    // Scales: MS-bar scale of the light-cone PDF the lattice data are matched to, and scale of alpha_s
+    double MuF2 = 4.;
+    double MuR2 = 4.;
+
+    // Read data file
+    std::vector<std::string> lines = ElemUtils::FileUtils::readByLine(
+            dataFilePath);
+
+    PARTONS::List<PARTONS::IoffeTimeKinematic> kinematicList;
+    std::vector<double> reData, reError, imData, imError;
+
+    for (size_t i = 0; i < lines.size(); i++) {
+
+        ElemUtils::StringUtils::trimAll(lines[i]);
+
+        // Skip empty lines and comments
+        if (lines[i].empty() || lines[i].at(0) == '#') {
+            continue;
+        }
+
+        std::vector<std::string> columns = ElemUtils::StringUtils::split(
+                lines[i], '|');
+
+        if (columns.size() != 6) {
+            throw ElemUtils::CustomException("main", __func__,
+                    ElemUtils::Formatter() << "Wrong number of columns in line "
+                            << i << " of " << dataFilePath);
+        }
+
+        // Kinematics of this lattice point (forward case: xi = 0, t = 0), z2 given in fm2
+        PARTONS::IoffeTimeKinematic kinematic(
+                PARTONS::PhysicalType<double>(columns[0], PARTONS::PhysicalUnit::NONE),
+                PARTONS::PhysicalType<double>(columns[1], PARTONS::PhysicalUnit::FM2),
+                PARTONS::PhysicalType<double>(0., PARTONS::PhysicalUnit::NONE),
+                PARTONS::PhysicalType<double>(0., PARTONS::PhysicalUnit::GEV2),
+                PARTONS::PhysicalType<double>(MuF2, PARTONS::PhysicalUnit::GEV2),
+                PARTONS::PhysicalType<double>(MuR2, PARTONS::PhysicalUnit::GEV2));
+
+        kinematic.setIndexId(kinematicList.size());
+        kinematicList.add(kinematic);
+
+        reData.push_back(atof(columns[2].c_str()));
+        reError.push_back(atof(columns[3].c_str()));
+        imData.push_back(atof(columns[4].c_str()));
+        imError.push_back(atof(columns[5].c_str()));
+    }
+
+    // Retrieve Ioffe-time distribution service
+    PARTONS::IoffeTimeDistributionService* pIoffeTimeDistributionService =
+            PARTONS::Partons::getInstance()->getServiceObjectRegistry()->getIoffeTimeDistributionService();
+
+    // Create GPD module (the model to be confronted with the data)
+    PARTONS::GPDModule* pGPDModel =
+            PARTONS::Partons::getInstance()->getModuleObjectFactory()->newGPDModule(
+                    PARTONS::GPDGK16::classId);
+
+    // Create pseudo-ITD module with one-loop matching and running coupling
+    PARTONS::IoffeTimeDistributionPseudoNLO* pIoffeTimeDistributionModule =
+            static_cast<PARTONS::IoffeTimeDistributionPseudoNLO*>(PARTONS::Partons::getInstance()->getModuleObjectFactory()->newIoffeTimeDistributionModule(
+                    PARTONS::IoffeTimeDistributionPseudoNLO::classId));
+
+    pIoffeTimeDistributionModule->setGPDModule(pGPDModel);
+
+    PARTONS::RunningAlphaStrongModule* pRunningAlphaStrongModule =
+            PARTONS::Partons::getInstance()->getModuleObjectFactory()->newRunningAlphaStrongModule(
+                    PARTONS::RunningAlphaStrongStandard::classId);
+
+    pIoffeTimeDistributionModule->setRunningAlphaStrongModule(
+            pRunningAlphaStrongModule);
+
+    // Evaluate the model at the kinematics of the data (unpolarized, GPD H)
+    PARTONS::List<PARTONS::GPDType> gpdTypeList;
+    gpdTypeList.add(PARTONS::GPDType::H);
+
+    PARTONS::List<PARTONS::IoffeTimeDistributionResult> resultList =
+            pIoffeTimeDistributionService->computeManyKinematic(kinematicList,
+                    pIoffeTimeDistributionModule, gpdTypeList);
+
+    // Evaluate chi2 of the isovector combination u - d
+    // The reduced pseudo-ITD is normalized to 1 at nu = 0; for u - d this normalization is automatic when the
+    // model satisfies the quark number sum rule. Otherwise, divide by the model value at nu = 0.
+    double chi2 = 0.;
+    unsigned int nPoints = 0;
+
+    ElemUtils::Formatter table;
+    table << "\n nu | z2 [fm2] | Re data | Re model | Im data | Im model \n";
+
+    for (size_t i = 0; i < resultList.size(); i++) {
+
+        const PARTONS::IoffeTimeDistributionResult& result = resultList[i];
+        size_t index = result.getKinematic().getIndexId();
+
+        std::complex<double> model = result.getIsovector(PARTONS::GPDType::H);
+
+        chi2 += pow((model.real() - reData[index]) / reError[index], 2);
+        chi2 += pow((model.imag() - imData[index]) / imError[index], 2);
+        nPoints += 2;
+
+        table << ' ' << result.getKinematic().getNu().getValue() << " | "
+                << result.getKinematic().getZ2().makeSameUnitAs(
+                        PARTONS::PhysicalUnit::FM2).getValue() << " | "
+                << reData[index] << " | " << model.real() << " | "
+                << imData[index] << " | " << model.imag() << '\n';
+    }
+
+    PARTONS::Partons::getInstance()->getLoggerManager()->info("main", __func__,
+            table.str());
+
+    PARTONS::Partons::getInstance()->getLoggerManager()->info("main", __func__,
+            ElemUtils::Formatter() << "chi2 = " << chi2 << " for " << nPoints
+                    << " data points (chi2 / N = " << chi2 / nPoints << ")");
+
+    // Remove pointer references
+    // Module pointers are managed by PARTONS
+    PARTONS::Partons::getInstance()->getModuleObjectFactory()->updateModulePointerReference(
+            pIoffeTimeDistributionModule, 0);
+    pIoffeTimeDistributionModule = 0;
+
+    PARTONS::Partons::getInstance()->getModuleObjectFactory()->updateModulePointerReference(
+            pRunningAlphaStrongModule, 0);
+    pRunningAlphaStrongModule = 0;
+
     PARTONS::Partons::getInstance()->getModuleObjectFactory()->updateModulePointerReference(
             pGPDModel, 0);
     pGPDModel = 0;

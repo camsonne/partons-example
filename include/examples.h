@@ -28,6 +28,35 @@ void computeSingleKinematicsForGPD();
 void computeManyKinematicsForGPD();
 
 // ******************************************************
+// IOFFE-TIME DISTRIBUTION EXAMPLES *********************
+// ******************************************************
+
+/**
+ * This function demonstrates the evaluation of the light-cone Ioffe-time distribution (ITD) of a GPD model in a single kinematic point.
+ * The ITD is the Fourier transform of the GPD with respect to x at fixed Ioffe time nu = p.z; in the forward limit it is the quantity
+ * lattice QCD calculations of quasi- and pseudo-distributions give access to.
+ * The result of this function is printed out to the standard output.
+ * These are real and imaginary parts for all partons, including singlet and non-singlet combinations for quarks.
+ */
+void computeSingleKinematicsForIoffeTimeDistribution();
+
+/**
+ * This function demonstrates the evaluation of the reduced pseudo-ITD (finite separation z2, with one-loop matching) of a GPD model
+ * for kinematics defined in a text file, as needed to confront a GPD model with lattice QCD data.
+ * In this file kinematic points are encoded in separate lines using the following format: "nu|z2|xi|t|MuF2|MuR2".
+ * The result of this function is printed out to the standard output.
+ */
+void computeManyKinematicsForIoffeTimeDistribution();
+
+/**
+ * This function demonstrates how to compare a GPD model with lattice QCD data for the reduced pseudo-ITD.
+ * A data file with columns "nu|z2|ReM|ReErr|ImM|ImErr" is read, the model is evaluated at the kinematics of the data with
+ * the one-loop matching, and the chi2 of the isovector (u - d) combination is evaluated and printed out.
+ * This is the building block needed to include lattice data in a global fit of GPDs.
+ */
+void compareIoffeTimeDistributionWithLatticeData();
+
+// ******************************************************
 // CFF EXAMPLES *****************************************
 // ******************************************************
 

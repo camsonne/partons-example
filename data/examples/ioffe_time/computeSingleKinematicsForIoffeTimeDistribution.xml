@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+
+<!--
+This scenario demonstrates the evaluation of the light-cone Ioffe-time distribution (ITD) of a GPD model
+in a single kinematic point. The ITD is the Fourier transform of the GPD with respect to the momentum
+fraction x at fixed Ioffe time nu = p.z:
+
+   M(nu, xi, t; MuF2) = int_{-1}^{1} dx exp(i x nu) F(x, xi, t, MuF2)
+
+In the forward limit (xi = 0, t = 0) this is the quantity that lattice QCD calculations of quasi- and
+pseudo-distributions give access to (up to perturbative matching, see the pseudo-distribution example).
+The result of this scenario is printed out to the standard output: real and imaginary parts for all
+partons, including singlet and non-singlet combinations for quarks, and the isovector combination u - d.
+-->
+
+<!-- Scenario starts here -->
+<!-- For your convenience and for bookkeeping provide creation date and unique description -->
+<scenario date="2026-09-16" description="Light-cone Ioffe-time distribution evaluation for single kinematics example">
+
+   <!-- First task: evaluate the ITD for a single kinematics -->
+   <!-- Indicate service and its methods to be used -->
+   <task service="IoffeTimeDistributionService" method="computeSingleKinematic">
+
+      <!-- Define GPD types (optional, all available types are computed if omitted) -->
+      <task_param type="GPDType">
+         <param name="value" value="H|Ht" />
+      </task_param>
+
+      <!-- Define Ioffe-time kinematics -->
+      <!-- z2, xi and t are optional and default to 0 -->
+      <kinematics type="IoffeTimeKinematic">
+         <param name="nu" value="3." />
+         <param name="xi" value="0." />
+         <param name="t" value="0." />
+         <param name="MuF2" value="4." />
+         <param name="MuR2" value="4." />
+      </kinematics>
+
+      <!-- Define physics assumptions -->
+      <computation_configuration>
+
+         <!-- Select Ioffe-time distribution module -->
+         <module type="IoffeTimeDistributionModule" name="IoffeTimeDistributionLightCone">
+
+            <!-- Select GPD model -->
+            <module type="GPDModule" name="GPDGK16">
+            </module>
+
+         </module>
+
+      </computation_configuration>
+
+   </task>
+
+   <!-- Second task: print results of the last computation into standard output -->
+   <task service="IoffeTimeDistributionService" method="printResults">
+   </task>
+
+</scenario>

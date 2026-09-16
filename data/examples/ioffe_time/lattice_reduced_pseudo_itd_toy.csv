@@ -1,0 +1,20 @@
+# Illustrative data file in the format expected by compareIoffeTimeDistributionWithLatticeData()
+# (see src/examples.cpp). THESE ARE NOT LATTICE QCD RESULTS: the values are toy numbers generated from a
+# smooth valence-like distribution, meant only to demonstrate the workflow. Replace them by the published
+# reduced pseudo-ITD of your choice (isovector u - d, unpolarized, e.g. from HadStruc or ETMC publications).
+#
+# Columns (separated by '|'): nu | z2 [fm2] | Re M | error of Re M | Im M | error of Im M
+# nu = p3 z3 is the Ioffe time and z2 = z3^2 the square of the separation between the quark fields.
+# Lines starting with '#' are ignored.
+0.5|0.0324|0.9683|0.0050|0.1541|0.0080
+1.0|0.0324|0.8778|0.0055|0.2947|0.0090
+1.5|0.0324|0.7429|0.0060|0.4098|0.0100
+2.0|0.0324|0.5814|0.0070|0.4903|0.0110
+1.0|0.1296|0.8712|0.0060|0.2905|0.0100
+2.0|0.1296|0.5670|0.0080|0.4810|0.0120
+3.0|0.1296|0.2650|0.0100|0.5215|0.0150
+4.0|0.1296|0.0221|0.0120|0.4963|0.0180
+1.5|0.2916|0.7285|0.0080|0.3990|0.0130
+3.0|0.2916|0.2478|0.0120|0.5100|0.0170
+4.5|0.2916|-0.0912|0.0160|0.4520|0.0210
+6.0|0.2916|-0.2415|0.0200|0.3290|0.0260
