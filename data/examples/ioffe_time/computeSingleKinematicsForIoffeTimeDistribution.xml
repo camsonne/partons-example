@@ -42,6 +42,9 @@ partons, including singlet and non-singlet combinations for quarks, and the isov
          <!-- Select Ioffe-time distribution module -->
          <module type="IoffeTimeDistributionModule" name="IoffeTimeDistributionLightCone">
 
+            <!-- GK-type models cannot be evaluated at xi = 0 exactly: smallest skewness passed to the GPD model -->
+            <param name="gpdXiMin" value="1.e-4" />
+
             <!-- Select GPD model -->
             <module type="GPDModule" name="GPDGK16">
             </module>

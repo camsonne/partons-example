@@ -193,6 +193,9 @@ void computeSingleKinematicsForIoffeTimeDistribution() {
     // Set GPD module to be used
     pIoffeTimeDistributionModule->setGPDModule(pGPDModel);
 
+    // GK-type models cannot be evaluated at xi = 0 exactly: smallest skewness passed to the GPD model
+    pIoffeTimeDistributionModule->setGPDXiMin(1.e-4);
+
     // Create a IoffeTimeKinematic(nu, z2, xi, t, MuF2, MuR2) to compute
     // z2 is irrelevant for the light-cone distribution, xi = 0 and t = 0 is the forward (PDF) limit
     PARTONS::IoffeTimeKinematic ioffeTimeKinematic(3., 0., 0., 0., 4., 4.);
@@ -250,6 +253,9 @@ void computeManyKinematicsForIoffeTimeDistribution() {
 
     // Set GPD module to be used
     pIoffeTimeDistributionModule->setGPDModule(pGPDModel);
+
+    // GK-type models cannot be evaluated at xi = 0 exactly: smallest skewness passed to the GPD model
+    pIoffeTimeDistributionModule->setGPDXiMin(1.e-4);
 
     // Set the strong coupling used in the matching (a RunningAlphaStrongModule can be used instead, see the XML example)
     pIoffeTimeDistributionModule->setAlphaS(0.303);
@@ -353,6 +359,9 @@ void compareIoffeTimeDistributionWithLatticeData() {
                     PARTONS::IoffeTimeDistributionPseudoNLO::classId));
 
     pIoffeTimeDistributionModule->setGPDModule(pGPDModel);
+
+    // GK-type models cannot be evaluated at xi = 0 exactly: smallest skewness passed to the GPD model
+    pIoffeTimeDistributionModule->setGPDXiMin(1.e-4);
 
     PARTONS::RunningAlphaStrongModule* pRunningAlphaStrongModule =
             PARTONS::Partons::getInstance()->getModuleObjectFactory()->newRunningAlphaStrongModule(

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+
+<!--
+This scenario demonstrates the evaluation of the reduced pseudo-Ioffe-time distribution (pseudo-ITD) of
+a GPD model at non-zero skewness xi and momentum transfer t, as needed to compare a GPD model with
+lattice QCD calculations of off-forward matrix elements (pseudo-GPDs). The kinematics are defined in a
+text file with the format "nu|z2|xi|t|MuF2|MuR2" (see computeManyKinematicsForIoffeTimeDistribution.xml).
+
+Conventions: the Ioffe time is nu = P.z with the average hadron momentum P = (p + p')/2, the quark fields
+sit symmetrically around the origin (a different choice only changes the result by a phase exp(+-i xi nu)),
+and xi = -Delta.z / (2 P.z). The one-loop matching of IoffeTimeDistributionPseudoNLO at xi != 0 includes
+the mixing induced by the evolution of GPDs: each conformal (Gegenbauer) moment runs with its own
+anomalous dimension. This is what makes the dependence on xi at fixed nu sensitive to the D-term beyond
+its first coefficient d1.
+
+Note that |t| must be larger than 4 xi^2 M^2 / (1 - xi^2).
+
+The result of this scenario is printed out to the standard output.
+-->
+
+<!-- Scenario starts here -->
+<!-- For your convenience and for bookkeeping provide creation date and unique description -->
+<scenario date="2026-12-06" description="Reduced pseudo-Ioffe-time distribution at non-zero skewness example">
+
+   <!-- First task: evaluate the pseudo-ITD for many kinematics -->
+   <!-- Indicate service and its methods to be used -->
+   <task service="IoffeTimeDistributionService" method="computeManyKinematic">
+
+      <!-- Define GPD types -->
+      <task_param type="GPDType">
+         <param name="value" value="H" />
+      </task_param>
+
+      <!-- Define Ioffe-time kinematics -->
+      <kinematics type="IoffeTimeKinematic">
+
+         <!-- Path to file defining kinematics -->
+         <param name="file" value="/home/partons/git/partons-example/data/examples/ioffe_time/kinematics_ioffe_time_skewed.csv" />
+      </kinematics>
+
+      <!-- Define physics assumptions -->
+      <computation_configuration>
+
+         <!-- Select Ioffe-time distribution module -->
+         <module type="IoffeTimeDistributionModule" name="IoffeTimeDistributionPseudoNLO">
+
+            <!-- Matching kernel: auto (from GPD type), unpolarized, helicity or transversity -->
+            <param name="matchingKernel" value="auto" />
+
+            <!-- Select GPD model -->
+            <module type="GPDModule" name="GPDGK16">
+            </module>
+
+            <!-- Select running coupling (alternatively set the parameter alphaS to a fixed value) -->
+            <module type="RunningAlphaStrongModule" name="RunningAlphaStrongStandard">
+            </module>
+
+         </module>
+
+      </computation_configuration>
+
+   </task>
+
+   <!-- Second task: print results of the last computation into standard output -->
+   <task service="IoffeTimeDistributionService" method="printResults">
+   </task>
+
+</scenario>
